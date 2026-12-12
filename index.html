@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FateOrbit｜果老星宗・七政四餘</title>
+<meta name="description" content="FateOrbit 果老星宗・七政四餘，推論一生際遇。預約諮詢・填寫出生資料。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;color:#eef1ff;background:#070d24;line-height:1.75}
+a{color:#f2cf7a}
+.wrap{width:min(1080px,92vw);margin:0 auto}
+.hero{position:relative;overflow:hidden;padding:72px 0 64px;background:radial-gradient(900px 520px at 78% 8%,rgba(242,207,122,.20),transparent 60%),radial-gradient(700px 500px at 8% 90%,rgba(70,100,220,.35),transparent 60%),linear-gradient(160deg,#050a1e,#0b173d 58%,#101f4d)}
+.hero:before{content:"";position:absolute;inset:0;background-image:radial-gradient(1px 1px at 12% 22%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 32% 72%,#ffe9a8 50%,transparent 51%),radial-gradient(1.5px 1.5px at 66% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 86% 64%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 48% 38%,#cdd8ff 50%,transparent 51%),radial-gradient(1px 1px at 94% 28%,#ffe9a8 50%,transparent 51%);opacity:.85}
+.hero-grid{position:relative;display:grid;grid-template-columns:1.05fr.95fr;gap:40px;align-items:center}
+.eyebrow{letter-spacing:.35em;color:#f2cf7a;font-size:.82rem;font-weight:700}
+h1{font-family:"Noto Serif TC",serif;font-size:clamp(3rem,8vw,5.6rem);line-height:1.05;margin:.15em 0;color:#fff}
+h1 span{color:#f2cf7a}
+.lead{font-size:clamp(1.05rem,2.4vw,1.3rem);color:#dbe3ff;max-width:34em}
+.btn{display:inline-block;margin-top:22px;padding:13px 26px;border-radius:999px;background:linear-gradient(135deg,#f6dc94,#d9a93f);color:#231a02;font-weight:800;text-decoration:none;box-shadow:0 10px 30px rgba(217,169,63,.35)}
+.chart{width:min(460px,88vw);aspect-ratio:1;margin:auto;position:relative}
+.chart svg{width:100%;height:100%;overflow:visible;animation:spin 90s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.chart svg{animation:none}}
+section{padding:64px 0}
+.light{background:#f7f3e8;color:#1d2440}
+.light h2,.dark h2{font-family:"Noto Serif TC",serif;font-size:clamp(1.8rem,4vw,2.6rem);margin:0 0 18px}
+.dark{background:linear-gradient(180deg,#0a1433,#070d24)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}
+.card{background:#fff;border:1px solid #e6dcc2;border-radius:18px;padding:24px;box-shadow:0 12px 32px rgba(30,35,70,.08)}
+.card b{color:#9a7418}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.chip{border:1px solid rgba(242,207,122,.55);color:#ffe9a8;border-radius:999px;padding:5px 14px}
+.note{background:rgba(242,207,122,.10);border:1px solid rgba(242,207,122,.35);border-radius:18px;padding:26px}
+.form-card{background:#fff;color:#1d2440;border-radius:22px;padding:clamp(22px,4vw,42px);box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.field{display:flex;flex-direction:column;gap:6px}
+.full{grid-column:1/-1}
+label{font-weight:700}
+.hint{font-size:.9rem;color:#5b647f;font-weight:400}
+input,select,textarea{width:100%;padding:12px 14px;border:1.5px solid #cbd2e6;border-radius:12px;font:inherit;background:#fff;color:#1d2440}
+input:disabled{background:#eef0f6;color:#8a91a8}
+textarea{min-height:110px;resize:vertical}
+.check{display:flex;gap:10px;align-items:flex-start;background:#f4f6ff;border:1px solid #dbe1f5;border-radius:12px;padding:12px 14px}
+.check input{width:auto;margin-top:6px;transform:scale(1.2)}
+.warn{display:none;background:#fff1f1;border:2px solid #d92d20;color:#8f1208;border-radius:12px;padding:12px 14px;font-weight:700}
+.warn.show{display:block}
+.remind{display:none;background:#fff8df;border:1.5px solid #d9a93f;color:#6b4d00;border-radius:12px;padding:12px 14px;font-weight:700}
+.remind.show{display:block}
+.error{display:none;background:#fff1f1;border:2px solid #d92d20;color:#8f1208;border-radius:12px;padding:14px;font-weight:700;white-space:pre-line}
+.error.show{display:block}
+.fee{display:none;color:#b42318;font-weight:900}
+.fee.show{display:block}
+.submit{width:100%;border:0;cursor:pointer;padding:16px;border-radius:999px;background:linear-gradient(135deg,#f6dc94,#d9a93f);color:#231a02;font:inherit;font-weight:900;font-size:1.08rem}
+.result{display:none;margin-top:26px;background:#0b173d;color:#eef1ff;border-radius:18px;padding:24px}
+.result.show{display:block}
+pre{white-space:pre-wrap;word-break:break-word;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:16px;font-family:inherit}
+.copy{border:0;cursor:pointer;padding:12px 22px;border-radius:999px;background:#f2cf7a;color:#231a02;font:inherit;font-weight:900}
+footer{padding:36px 0 52px;color:#aeb9dd;text-align:center}
+@media(max-width:760px){.hero-grid,.cards,.grid{grid-template-columns:1fr}.hero{padding-top:48px}section{padding:46px 0}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap hero-grid">
+<div>
+<div class="eyebrow">果老星宗 ・ 七政四餘</div>
+<h1>Fate<span>Orbit</span></h1>
+<p class="lead">以七政四餘排盤，推論一生際遇。填寫出生資料後，請透過臉書粉專與老師聯繫，確認諮詢安排。</p>
+<a class="btn" href="#booking">預約諮詢・填寫出生資料</a>
+</div>
+<div class="chart" aria-label="七政四餘星盤示意圖">
+<svg viewBox="0 0 400 400" role="img">
+<circle cx="200" cy="200" r="178" fill="none" stroke="#f2cf7a" stroke-opacity=".55"/>
+<circle cx="200" cy="200" r="132" fill="none" stroke="#f2cf7a" stroke-opacity=".35"/>
+<circle cx="200" cy="200" r="82" fill="none" stroke="#f2cf7a" stroke-opacity=".45"/>
+<circle cx="200" cy="200" r="34" fill="rgba(242,207,122,.14)" stroke="#f2cf7a"/>
+<text x="200" y="208" text-anchor="middle" fill="#ffe9a8" font-size="22" font-family="serif">命</text>
+<g fill="#0b173d" stroke="#f2cf7a" font-size="19" font-family="serif" text-anchor="middle">
+<!-- 七政 -->
+<g><circle cx="200" cy="22" r="21" fill="#f6dc94"/><text x="200" y="29" stroke="none">日</text></g>
+<g><circle cx="355" cy="112" r="21" fill="#eef1ff"/><text x="355" y="119" stroke="none">月</text></g>
+<g><circle cx="355" cy="288" r="21" fill="#f6dc94"/><text x="355" y="295" stroke="none">金</text></g>
+<g><circle cx="200" cy="378" r="21" fill="#cfe8c9"/><text x="200" y="385" stroke="none">木</text></g>
+<g><circle cx="45" cy="288" r="21" fill="#c9dcff"/><text x="45" y="295" stroke="none">水</text></g>
+<g><circle cx="45" cy="112" r="21" fill="#ffc9b8"/><text x="45" y="119" stroke="none">火</text></g>
+<g><circle cx="293" cy="45" r="21" fill="#e8dcc0"/><text x="293" y="52" stroke="none">土</text></g>
+<!-- 四餘：一字簡稱 -->
+<g><circle cx="332" cy="200" r="21" fill="#24184d"/><text x="332" y="207" fill="#ffe9a8" stroke="none">羅</text></g>
+<g><circle cx="200" cy="332" r="21" fill="#24184d"/><text x="200" y="339" fill="#ffe9a8" stroke="none">計</text></g>
+<g><circle cx="68" cy="200" r="21" fill="#24184d"/><text x="68" y="207" fill="#ffe9a8" stroke="none">炁</text></g>
+<g><circle cx="200" cy="68" r="21" fill="#24184d"/><text x="200" y="75" fill="#ffe9a8" stroke="none">孛</text></g>
+</g>
+</svg></div>
+</div></header>
+
+<section class="light"><div class="wrap">
+<h2>七政四餘簡介</h2>
+<p>七政為日、月、金、木、水、火、土；四餘為羅睺、計都、紫炁、月孛。果老星宗以出生時刻的星體位置排盤，參看一生際遇的起伏與取捨。出生時間愈準確，排盤愈能貼近本人。</p>
+<div class="chips" aria-label="七政四餘名稱">
+<span class="chip" style="color:#7a5a00;border-color:#d9a93f">日</span><span class="chip" style="color:#7a5a00;border-color:#d9a93f">月</span><span class="chip" style="color:#7a5a00;border-color:#d9a93f">金</span><span class="chip" style="color:#7a5a00;border-color:#d9a93f">木</span><span class="chip" style="color:#7a5a00;border-color:#d9a93f">水</span><span class="chip" style="color:#7a5a00;border-color:#d9a93f">火</span><span class="chip" style="color:#7a5a00;border-color:#d9a93f">土</span>
+<span class="chip" style="color:#7a5a00;border-color:#d9a93f">羅睺</span><span class="chip" style="color:#7a5a00;border-color:#d9a93f">計都</span><span class="chip" style="color:#7a5a00;border-color:#d9a93f">紫炁</span><span class="chip" style="color:#7a5a00;border-color:#d9a93f">月孛</span>
+</div>
+<h2 style="margin-top:52px">三步諮詢流程</h2>
+<div class="cards">
+<div class="card"><b>第一步</b><h3>填寫出生資料</h3><p>在本頁填好姓名、出生年月日時、出生地與聯絡方式。</p></div>
+<div class="card"><b>第二步</b><h3>複製摘要到粉專</h3><p>送出後複製固定格式摘要，到臉書粉專追蹤並用粉專對話告知已填表、貼上摘要。</p></div>
+<div class="card"><b>第三步</b><h3>確認與諮詢</h3><p>老師確認資料與費用後，再安排後續諮詢。</p></div>
+</div>
+</div></section>
+
+<section class="dark" id="booking"><div class="wrap">
+<h2>關於出生時間</h2>
+<div class="note">
+<p>出生時間需精確至誤差小於兩小時，最好要知道幾分出生。若對出生時間沒信心，請留下以下資訊做為校準之用：如果有大於三個月的出國經驗，請留下一段長期出國的時間。如果都是短期旅行，請留下三段短期出國旅行時間，有一年內出國兩次以上的，優先留下同一年內的海外旅行時間。</p>
+<p>知道大約幾點出生，但不知道幾分，也請留下校準用資訊。</p>
+<p>又，出生時間剛好在 1、3、5、7、9、11、13、15、17、19、21、23 時前後 15 分鐘內的，因為剛好交時辰，最好也留下校準資訊。就怕失之毫釐，差之千里。</p>
+<p>連大概幾點出生都不知道，可勾選「不確定出生時間」，並留下校準資訊。依上述校準資訊可定出出生時間，誤差小於兩小時，但此作業相當於多看 11 份星盤，需額外加收費用。</p>
+<p>若無出國時間，填入人生大事發生時間亦可，例如結婚、搬家、換工作、重大疾病、親人過世等人生大事的發生年月。</p>
+</div>
+
+<h2 style="margin-top:52px">預約諮詢・填寫出生資料</h2>
+<form class="form-card" id="form" novalidate>
+<div class="grid">
+<div class="field"><label for="name">姓名</label><input id="name" autocomplete="name" required><span class="hint">姓名不影響推命，想填化名或暱稱皆可，不影響電話聯繫即可。</span></div>
+<div class="field"><label for="gender">性別</label><select id="gender" required><option value="">請選擇</option><option>男</option><option>女</option><option>不想揭示</option></select></div>
+
+<div class="field full"><label>出生日期（國曆）</label>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+<input id="by" type="number" inputmode="numeric" placeholder="年（西元）" min="1900" max="2100">
+<input id="bm" type="number" inputmode="numeric" placeholder="月" min="1" max="12">
+<input id="bd" type="number" inputmode="numeric" placeholder="日" min="1" max="31">
+</div><span class="hint">只填國曆，請確認是真實日期。</span></div>
+
+<div class="field full"><label>出生時間</label>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<input id="hour" type="number" inputmode="numeric" placeholder="時（0–23）" min="0" max="23">
+<input id="minute" type="number" inputmode="numeric" placeholder="分（0–59）" min="0" max="59">
+</div>
+<div class="remind" id="boundaryRemind" role="status"></div>
+</div>
+
+<label class="check"><input type="checkbox" id="unknownMinute"><span>知道大約幾點，但不知道幾分<br><span class="hint">勾選後不用填分鐘，請務必填校準資訊。</span></span></label>
+<label class="check"><input type="checkbox" id="unknownTime"><span>不確定出生時間<br><span class="hint">連大概幾點都不知道時勾選，請務必填校準資訊。</span><span class="fee" id="fee">要收雙倍費用</span></span></label>
+
+<div class="field full"><label for="calibration">校準資訊（出國時間／人生大事）</label>
+<textarea id="calibration" placeholder="例：2018/09–2019/06 在美國留學；或短期：2023/04 日本、2023/10 韓國、2024/02 泰國。若無出國時間，填入人生大事發生時間亦可，例：2020/05 結婚、2022/11 搬家。"></textarea>
+<span class="hint">勾「不知道幾分」或「不確定出生時間」時必填。長期出國留一段；短期留三段；一年內出國兩次以上，優先留同一年內的。若無出國時間，填入人生大事發生時間亦可。</span></div>
+
+<div class="field full"><label for="birthplace">出生地</label><input id="birthplace" placeholder="例：台北市、台中市、高雄市">
+<span class="hint">如果是海外出生，請填國家與洲縣，能進一步填行政區更好。</span></div>
+
+<div class="field"><label for="phone">電話</label><input id="phone" type="tel" autocomplete="tel" placeholder="例：0912-345-678">
+<span class="hint">建議留下電話，以防其他聯絡手段失靈。電話與 Email 至少留一項。</span>
+<div class="warn" id="phoneWarn" role="alert">⚠ 這支電話看起來不是台灣市話或手機，請再確認號碼是否正確。海外號碼也可以送出，但老師可能較難用電話聯繫你。</div></div>
+
+<div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com">
+<span class="hint">電話與 Email 至少留一項。</span></div>
+
+<label class="check full"><input type="checkbox" id="forOther"><span>我是幫別人算的</span></label>
+<div class="field full" id="contactWrap" style="display:none"><label for="contactName">聯絡人姓名</label><input id="contactName"></div>
+
+<div class="field full"><label for="notes">想問的問題或備註（可不填）</label><textarea id="notes" placeholder="例：想問事業方向，或其他想先讓老師知道的事。"></textarea></div>
+
+<div class="error full" id="error" role="alert"></div>
+<button class="submit full" type="submit">送出，產生摘要</button>
+<p class="hint full" style="text-align:center">靜態預覽版不會把資料存到伺服器，送出後請複製摘要到臉書粉專貼上，才算完成聯繫。</p>
+</div>
+
+<div class="result" id="result">
+<h3>已產生申請摘要</h3>
+<p>請複製下面摘要，到臉書粉專追蹤老師，並用粉專對話告知你已填表、貼上摘要：<br>
+<a href="https://www.facebook.com/share/1EQCiDJ429/" target="_blank" rel="noopener">前往臉書粉專</a></p>
+<pre id="summary"></pre>
+<button class="copy" type="button" id="copyBtn">複製摘要</button>
+<span id="copied" aria-live="polite"></span>
+</div>
+</form>
+</div></section>
+<footer><div class="wrap">FateOrbit｜果老星宗・七政四餘<br>推論一生際遇</div></footer>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const els={name:$("name"),gender:$("gender"),by:$("by"),bm:$("bm"),bd:$("bd"),hour:$("hour"),minute:$("minute"),
+unknownMinute:$("unknownMinute"),unknownTime:$("unknownTime"),calibration:$("calibration"),birthplace:$("birthplace"),
+phone:$("phone"),email:$("email"),forOther:$("forOther"),contactName:$("contactName"),notes:$("notes")};
+
+function isTaiwanPhone(raw){
+if(!raw.trim())return true;
+let s=raw.replace(/[\s\-()]/g,"");
+if(s.startsWith("+886"))s="0"+s.slice(4);
+else if(s.startsWith("886")&&s.length>=11)s="0"+s.slice(3);
+if(/^09\d{8}$/.test(s))return true; // 手機 09xxxxxxxx
+if(/^02\d{8}$/.test(s))return true; // 台北市話
+if(/^0[3-8]\d{7}$/.test(s))return true; // 其他縣市市話（區碼+7碼）
+if(/^0(37|39|49|89)\d{6}$/.test(s))return true; // 三碼區碼+6碼
+return false;
+}
+function boundaryHour(h,m){
+const t=h*60+m;
+for(const odd of [1,3,5,7,9,11,13,15,17,19,21,23]){
+if(Math.abs(t-odd*60)<=15)return odd;
+}
+return null;
+}
+function taipeiDateStr(d=new Date()){
+const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d);
+const p={};parts.forEach(x=>p[x.type]=x.value);
+return p.year+p.month+p.day;
+}
+function makeUid(seed){
+let h1=0x811c9dc5,h2=0x01000193;
+for(let i=0;i<seed.length;i++){const c=seed.charCodeAt(i);h1=Math.imul(h1^c,0x01000193)>>>0;h2=Math.imul(h2+c+i,0x85ebca6b)>>>0;}
+const code=(h1.toString(36)+h2.toString(36)).toUpperCase().replace(/[^A-Z0-9]/g,"").padEnd(8,"0").slice(0,8);
+return "FO-"+taipeiDateStr()+"-"+code;
+}
+function sync(){
+if(els.unknownTime.checked)els.unknownMinute.checked=false;
+els.hour.disabled=els.unknownTime.checked;
+els.minute.disabled=els.unknownTime.checked||els.unknownMinute.checked;
+$("fee").classList.toggle("show",els.unknownTime.checked);
+$("contactWrap").style.display=els.forOther.checked?"flex":"none";
+// phone warning (non-blocking)
+$("phoneWarn").classList.toggle("show",!!els.phone.value.trim()&&!isTaiwanPhone(els.phone.value));
+// boundary reminder (non-blocking)
+const remind=$("boundaryRemind");let odd=null;
+if(!els.unknownTime.checked&&!els.unknownMinute.checked&&els.hour.value!==""&&els.minute.value!==""){
+const h=Number(els.hour.value),m=Number(els.minute.value);
+if(Number.isInteger(h)&&Number.isInteger(m)&&h>=0&&h<=23&&m>=0&&m<=59)odd=boundaryHour(h,m);
+}
+if(odd!==null){remind.textContent="提醒：你的出生時間剛好在 "+odd+" 時前後 15 分鐘內，正值交時辰，最好在校準資訊留下出國時間；若無出國時間，填入人生大事發生時間亦可。失之毫釐，差之千里。";remind.classList.add("show");}
+else{remind.textContent="";remind.classList.remove("show");}
+}
+["input","change"].forEach(ev=>$("form").addEventListener(ev,sync));sync();
+
+$("form").addEventListener("submit",e=>{
+e.preventDefault();sync();
+const errs=[];
+const name=els.name.value.trim(),gender=els.gender.value;
+const y=Number(els.by.value),mo=Number(els.bm.value),d=Number(els.bd.value);
+if(!name)errs.push("請填姓名（化名或暱稱皆可）。");
+if(!gender)errs.push("請選擇性別。");
+let dateOk=false;
+if(y&&mo&&d){
+const dt=new Date(Date.UTC(y,mo-1,d));
+dateOk=dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d;
+if(dateOk){
+const today=taipeiDateStr();
+const ds=String(y).padStart(4,"0")+String(mo).padStart(2,"0")+String(d).padStart(2,"0");
+if(ds>today){dateOk=false;errs.push("出生日期不能是未來日期。");}
+}else errs.push("出生日期（國曆）不是真實日期，請再確認。");
+}else errs.push("請填完整的出生日期（國曆）年、月、日。");
+
+let timeText="";
+if(els.unknownTime.checked){timeText="不確定出生時間（要收雙倍費用）";}
+else{
+const h=els.hour.value===""?NaN:Number(els.hour.value);
+if(!Number.isInteger(h)||h<0||h>23)errs.push("請填出生時間的「時」（0–23），或勾選不確定出生時間。");
+else if(els.unknownMinute.checked){timeText="約 "+h+" 時（分鐘不詳）";}
+else{
+const m=els.minute.value===""?NaN:Number(els.minute.value);
+if(!Number.isInteger(m)||m<0||m>59)errs.push("請填出生時間的「分」（0–59），或勾選知道大約幾點、但不知道幾分。");
+else timeText=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
+}
+}
+const calibration=els.calibration.value.trim();
+if((els.unknownTime.checked||els.unknownMinute.checked)&&!calibration)
+errs.push("你勾選了不確定出生時間／不知道幾分，校準資訊為必填：請填出國時間，若無出國時間，填入人生大事發生時間亦可。");
+const birthplace=els.birthplace.value.trim();
+if(!birthplace)errs.push("請填出生地。");
+const phone=els.phone.value.trim(),email=els.email.value.trim();
+if(!phone&&!email)errs.push("請至少留下電話或 Email，建議留下電話，以防其他聯絡手段失靈。");
+if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))errs.push("Email 格式看起來不正確，請再確認。");
+// phone format only warns, never blocks
+if(els.forOther.checked&&!els.contactName.value.trim())errs.push("你是幫別人算的，請填聯絡人姓名。");
+
+const errBox=$("error");
+if(errs.length){errBox.textContent=errs.join("\n");errBox.classList.add("show");errBox.scrollIntoView({behavior:"smooth",block:"center"});return;}
+errBox.textContent="";errBox.classList.remove("show");
+
+const birthDate=y+"/"+String(mo).padStart(2,"0")+"/"+String(d).padStart(2,"0")+"（國曆）";
+const seed=[name,gender,birthDate,timeText,birthplace,phone,email,calibration,Date.now()].join("|");
+const uid=makeUid(seed);
+const lines=[
+"",
+"申請編號："+uid,
+"姓名："+name,
+"性別："+gender,
+"出生日期："+birthDate,
+"出生時間："+timeText,
+"出生地："+birthplace,
+"校準資訊："+(calibration||"（未填）"),
+"電話："+(phone||"（未填）"),
+"Email："+(email||"（未填）"),
+"幫別人算的："+(els.forOther.checked?"是，聯絡人："+els.contactName.value.trim():"否"),
+"想問的問題或備註："+(els.notes.value.trim()||"（未填）")
+];
+$("summary").textContent=lines.join("\n");
+$("result").classList.add("show");
+$("result").scrollIntoView({behavior:"smooth",block:"center"});
+});
+$("copyBtn").addEventListener("click",async()=>{
+const text=$("summary").textContent;
+try{await navigator.clipboard.writeText(text);$("copied").textContent=" 已複製，請到粉專貼上。";}
+catch(_){
+const ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();
+document.execCommand("copy");ta.remove();$("copied").textContent=" 已複製，請到粉專貼上。";
+}
+});
+</script>
+</body>
+</html>
