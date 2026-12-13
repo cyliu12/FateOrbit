@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FateOrbit｜果老星宗・七政四餘</title>
 <meta name="description" content="FateOrbit 果老星宗・七政四餘，推論一生際遇。預約諮詢・填寫出生資料。">
+<link rel="canonical" href="https://cyliu12.github.io/FateOrbit/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FateOrbit">
+<meta property="og:title" content="FateOrbit｜果老星宗・七政四餘">
+<meta property="og:description" content="FateOrbit 果老星宗・七政四餘，推論一生際遇。預約諮詢・填寫出生資料。">
+<meta property="og:url" content="https://cyliu12.github.io/FateOrbit/">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%230b173d' stroke='%23f2cf7a' stroke-width='3'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-size='26' fill='%23ffe9a8' font-family='serif'%3E%E5%91%BD%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -128,7 +137,7 @@ footer{padding:36px 0 52px;color:#aeb9dd;text-align:center}
 
 <div class="field full"><label>出生日期（國曆）</label>
 <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
-<input id="by" type="number" inputmode="numeric" aria-label="出生年（西元）" placeholder="1990" min="1900" max="2100">
+<input id="by" type="number" inputmode="numeric" aria-label="出生年（西元）" placeholder="1990">
 <input id="bm" type="number" inputmode="numeric" aria-label="出生月" placeholder="月" min="1" max="12">
 <input id="bd" type="number" inputmode="numeric" aria-label="出生日" placeholder="日" min="1" max="31">
 </div><span class="hint">年份填西元年，只填國曆，請確認是真實日期。</span></div>
@@ -194,8 +203,10 @@ if(s.startsWith("+886"))s="0"+s.slice(4);
 else if(s.startsWith("886")&&s.length>=11)s="0"+s.slice(3);
 if(/^09\d{8}$/.test(s))return true; // 手機 09xxxxxxxx
 if(/^02\d{8}$/.test(s))return true; // 台北市話
+if(/^04\d{8}$/.test(s))return true; // 台中、彰化市話（04+8碼）
+if(/^049\d{7}$/.test(s))return true; // 南投市話（049+7碼）
 if(/^0[3-8]\d{7}$/.test(s))return true; // 其他縣市市話（區碼+7碼）
-if(/^0(37|39|49|89)\d{6}$/.test(s))return true; // 三碼區碼+6碼
+if(/^0(37|39|89)\d{6}$/.test(s))return true; // 三碼區碼+6碼
 return false;
 }
 function boundaryHour(h,m){
@@ -217,6 +228,8 @@ const code=(h1.toString(36)+h2.toString(36)).toUpperCase().replace(/[^A-Z0-9]/g,
 return "FO-"+taipeiDateStr()+"-"+code;
 }
 function sync(){
+// any field change invalidates a previously generated summary
+if($("result").classList.contains("show")){$("result").classList.remove("show");$("copied").textContent="";}
 if(els.unknownTime.checked)els.unknownMinute.checked=false;
 els.hour.disabled=els.unknownTime.checked;
 els.minute.disabled=els.unknownTime.checked||els.unknownMinute.checked;
@@ -316,7 +329,8 @@ const text=$("summary").textContent;
 try{await navigator.clipboard.writeText(text);$("copied").textContent=" 已複製，請到粉專貼上。";}
 catch(_){
 const ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();
-document.execCommand("copy");ta.remove();$("copied").textContent=" 已複製，請到粉專貼上。";
+const ok=document.execCommand("copy");ta.remove();
+$("copied").textContent=ok?" 已複製，請到粉專貼上。":" 自動複製失敗，請長按上方摘要手動複製，再到粉專貼上。";
 }
 });
 </script>
