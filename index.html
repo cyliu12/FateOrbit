@@ -128,15 +128,15 @@ footer{padding:36px 0 52px;color:#aeb9dd;text-align:center}
 
 <div class="field full"><label>出生日期（國曆）</label>
 <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
-<input id="by" type="number" inputmode="numeric" placeholder="年（西元）" min="1900" max="2100">
-<input id="bm" type="number" inputmode="numeric" placeholder="月" min="1" max="12">
-<input id="bd" type="number" inputmode="numeric" placeholder="日" min="1" max="31">
-</div><span class="hint">只填國曆，請確認是真實日期。</span></div>
+<input id="by" type="number" inputmode="numeric" aria-label="出生年（西元）" placeholder="1990" min="1900" max="2100">
+<input id="bm" type="number" inputmode="numeric" aria-label="出生月" placeholder="月" min="1" max="12">
+<input id="bd" type="number" inputmode="numeric" aria-label="出生日" placeholder="日" min="1" max="31">
+</div><span class="hint">年份填西元年，只填國曆，請確認是真實日期。</span></div>
 
 <div class="field full"><label>出生時間</label>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-<input id="hour" type="number" inputmode="numeric" placeholder="時（0–23）" min="0" max="23">
-<input id="minute" type="number" inputmode="numeric" placeholder="分（0–59）" min="0" max="59">
+<input id="hour" type="number" inputmode="numeric" aria-label="出生時（0–23）" placeholder="時" min="0" max="23">
+<input id="minute" type="number" inputmode="numeric" aria-label="出生分（0–59）" placeholder="分" min="0" max="59">
 </div>
 <div class="remind" id="boundaryRemind" role="status"></div>
 </div>
@@ -232,6 +232,16 @@ if(Number.isInteger(h)&&Number.isInteger(m)&&h>=0&&h<=23&&m>=0&&m<=59)odd=bounda
 }
 if(odd!==null){remind.textContent="提醒：你的出生時間剛好在 "+odd+" 時前後 15 分鐘內，正值交時辰，最好在校準資訊留下出國時間；若無出國時間，填入人生大事發生時間亦可。失之毫釐，差之千里。";remind.classList.add("show");}
 else{remind.textContent="";remind.classList.remove("show");}
+// clear the calibration-required error as soon as it is resolved
+const errBox=$("error");
+if(errBox.classList.contains("show")){
+const calibrationOk=!!els.calibration.value.trim()||(!els.unknownTime.checked&&!els.unknownMinute.checked);
+if(calibrationOk){
+const remaining=errBox.textContent.split("\n").filter(line=>!line.includes("校準資訊為必填"));
+if(remaining.length)errBox.textContent=remaining.join("\n");
+else{errBox.textContent="";errBox.classList.remove("show");}
+}
+}
 }
 ["input","change"].forEach(ev=>$("form").addEventListener(ev,sync));sync();
 
