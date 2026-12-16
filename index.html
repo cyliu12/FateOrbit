@@ -120,7 +120,12 @@ footer{padding:36px 0 52px;color:#aeb9dd;text-align:center}
 </div></section>
 
 <section class="dark" id="booking"><div class="wrap">
-<h2>關於出生時間</h2>
+<h2>諮詢費用</h2>
+<div class="note">
+<p><b>完整論命（推論一生際遇）NT$3,000</b></p>
+<p>不確定出生時間者，需依校準資訊定出時間，相當於多看 11 份星盤，費用為雙倍 <b>NT$6,000</b>。</p>
+</div>
+<h2 style="margin-top:52px">關於出生時間</h2>
 <div class="note">
 <p>出生時間需精確至誤差小於兩小時，最好要知道幾分出生。若對出生時間沒信心，請留下以下資訊做為校準之用：如果有大於三個月的出國經驗，請留下一段長期出國的時間。如果都是短期旅行，請留下三段短期出國旅行時間，有一年內出國兩次以上的，優先留下同一年內的海外旅行時間。</p>
 <p>知道大約幾點出生，但不知道幾分，也請留下校準用資訊。</p>
@@ -151,7 +156,7 @@ footer{padding:36px 0 52px;color:#aeb9dd;text-align:center}
 </div>
 
 <label class="check"><input type="checkbox" id="unknownMinute"><span>知道大約幾點，但不知道幾分<br><span class="hint">勾選後不用填分鐘，請務必填校準資訊。</span></span></label>
-<label class="check"><input type="checkbox" id="unknownTime"><span>不確定出生時間<br><span class="hint">連大概幾點都不知道時勾選，請務必填校準資訊。</span><span class="fee" id="fee">要收雙倍費用</span></span></label>
+<label class="check"><input type="checkbox" id="unknownTime"><span>不確定出生時間<br><span class="hint">連大概幾點都不知道時勾選，請務必填校準資訊。</span><span class="fee" id="fee">要收雙倍費用（NT$6,000）</span></span></label>
 
 <div class="field full"><label for="calibration">校準資訊（出國時間／人生大事）</label>
 <textarea id="calibration" placeholder="例：2018/09–2019/06 在美國留學；或短期：2023/04 日本、2023/10 韓國、2024/02 泰國。若無出國時間，填入人生大事發生時間亦可，例：2020/05 結婚、2022/11 搬家。"></textarea>
@@ -277,7 +282,7 @@ if(ds>today){dateOk=false;errs.push("出生日期不能是未來日期。");}
 }else errs.push("請填完整的出生日期（國曆）年、月、日。");
 
 let timeText="";
-if(els.unknownTime.checked){timeText="不確定出生時間（要收雙倍費用）";}
+if(els.unknownTime.checked){timeText="不確定出生時間（要收雙倍費用 NT$6,000）";}
 else{
 const h=els.hour.value===""?NaN:Number(els.hour.value);
 if(!Number.isInteger(h)||h<0||h>23)errs.push("請填出生時間的「時」（0–23），或勾選不確定出生時間。");
@@ -318,7 +323,8 @@ const lines=[
 "電話："+(phone||"（未填）"),
 "Email："+(email||"（未填）"),
 "幫別人算的："+(els.forOther.checked?"是，聯絡人："+els.contactName.value.trim():"否"),
-"想問的問題或備註："+(els.notes.value.trim()||"（未填）")
+"想問的問題或備註："+(els.notes.value.trim()||"（未填）"),
+"費用："+(els.unknownTime.checked?"NT$6,000（不確定出生時間，雙倍費用）":"NT$3,000")
 ];
 $("summary").textContent=lines.join("\n");
 $("result").classList.add("show");

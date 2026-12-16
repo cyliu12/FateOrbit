@@ -132,7 +132,7 @@ function parseCase(raw,now){
   let timeState="知道幾分",boundary=null,hour=null,minute=null;
   if(/不確定出生時間/.test(timeRaw)){
     timeState="不確定出生時間";
-    flags.push("不確定出生時間：要收雙倍費用，請先確認客人可接受");
+    flags.push("不確定出生時間：要收雙倍費用 NT$6,000，請先確認客人可接受");
   }else{
     let m=timeRaw.match(/約\s*(\d{1,2})\s*時/);
     if(m){hour=Number(m[1]);timeState="約幾時（分鐘不詳）";}
@@ -183,7 +183,7 @@ function parseCase(raw,now){
   };
   let reply;
   if(flags.some(x=>x.includes("雙倍費用"))){
-    reply="已收到你的申請。因出生時間不確定，需要依校準資訊定出時間，相當於多看 11 份星盤，因此要收雙倍費用。請先確認可接受，再補出國時間或人生大事發生時間，我才會正式排入。";
+    reply="已收到你的申請。因出生時間不確定，需要依校準資訊定出時間，相當於多看 11 份星盤，因此要收雙倍費用 NT$6,000。請先確認可接受，再補出國時間或人生大事發生時間，我才會正式排入。";
   }else if(flags.some(x=>x.includes("校準資訊"))){
     reply="已收到你的申請。你的出生時間需要校準，請補出國時間：長期出國留一段、短期出國留三段（出發與返台年月即可），一年內出國兩次以上優先提供同一年內的。若沒有出國經驗，可改提供人生大事發生的年月。";
   }else if(flags.some(x=>x.includes("聯絡人"))){
