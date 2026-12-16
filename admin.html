@@ -94,7 +94,7 @@ function extractFields(raw){
   // Find each known label at a line start (allowing leading spaces / list noise).
   const hits=[];
   for(const label of LABELS){
-    const re=new RegExp("(?:^|\\n)[ \\t>*-]*"+label.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"[ \\t]*[:：][ \\t]*","g");
+    const re=new RegExp("(?:^|[\\n\\s>*-])"+label.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"[ \\t]*[:：][ \\t]*","g");
     let m;
     while((m=re.exec(text))!==null){
       hits.push({label,index:m.index,valueStart:m.index+m[0].length});
@@ -299,6 +299,6 @@ $("postBtn").addEventListener("click",async()=>{
 });
 loadCfg();
 </script>
-<p style="text-align:center;opacity:.55;font-size:12px">解析頁版本 2026-12-16d</p>
+<p style="text-align:center;opacity:.55;font-size:12px">解析頁版本 2026-12-16e</p>
 </body>
 </html>
