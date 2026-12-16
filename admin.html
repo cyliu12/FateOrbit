@@ -162,8 +162,6 @@ function parseCase(raw,now){
   }else if(/^否/.test(fo)){forOther="否";}
   else if(fo){forOther=fo;}
   if(!f["電話"]&&!f["Email"])flags.push("電話與 Email 都缺：無法聯繫");
-  else if(!f["電話"])flags.push("電話缺（只有 Email）");
-  else if(!f["Email"])flags.push("Email 缺（只有電話）");
   if(!f["申請編號"])flags.push("申請編號缺失：無法去重，請確認是否貼到完整摘要");
   if(!f["姓名"])flags.push("姓名未填");
   if(!f["出生日期"])flags.push("出生日期未填");
