@@ -77,8 +77,8 @@ th{width:32%;color:#33406e;background:#f3f5ff}
 <script>
 "use strict";
 /* === PARSER START (pure logic, testable in Node) === */
-const LABELS=["申請編號","姓名","性別","出生日期","出生時間","出生地","校準資訊","電話","Email","幫別人算的","想問的問題或備註"];
-const HEADERS=["申請編號","收件時間","狀態","姓名","性別","出生日期","出生時間","時間狀態","交時辰","校準資訊","出生地","電話","Email","幫別人算","聯絡人","備註","待追問","原始摘要"];
+const LABELS=["申請編號","姓名","性別","出生日期","出生時間","出生地","校準資訊","電話","Email","幫別人算的","想問的問題或備註","費用"];
+const HEADERS=["申請編號","收件時間","狀態","姓名","性別","出生日期","出生時間","時間狀態","交時辰","校準資訊","出生地","電話","Email","幫別人算","聯絡人","備註","費用","付款狀態","待追問","原始摘要"];
 function cleanVal(v){
   v=String(v==null?"":v).trim();
   if(v==="（未填）"||v==="(未填)"||v==="未填")return "";
@@ -169,6 +169,20 @@ function parseCase(raw,now){
   if(!f["出生日期"])flags.push("出生日期未填");
   if(!f["出生地"])flags.push("出生地未填");
 
+  const expectedFee=timeState==="不確定出生時間"?6000:3000;
+  const feeRaw=f["費用"];
+  let fee="NT$"+expectedFee.toLocaleString("en-US");
+  if(feeRaw){
+    const fm=feeRaw.replace(/,/g,"").match(/(\d{3,})/);
+    if(fm){
+      const amount=Number(fm[1]);
+      fee="NT$"+amount.toLocaleString("en-US");
+      if(amount!==expectedFee)flags.push("費用不一致：摘要寫 "+fee+"，依時間狀態應為 NT$"+expectedFee.toLocaleString("en-US")+"，請確認");
+    }else{
+      fee=feeRaw;
+      flags.push("費用格式待確認："+feeRaw);
+    }
+  }
   const received=now||new Date();
   const receivedText=new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(received);
   const row={
@@ -179,6 +193,7 @@ function parseCase(raw,now){
     "交時辰":boundary!==null?("是（"+boundary+" 時前後 15 分鐘）"):"否",
     "校準資訊":calibration,"出生地":f["出生地"],"電話":f["電話"],"Email":f["Email"],
     "幫別人算":forOther,"聯絡人":contact,"備註":f["想問的問題或備註"],
+    "費用":fee,"付款狀態":"未付款",
     "待追問":flags.join("；"),"原始摘要":String(raw||"").trim()
   };
   let reply;
@@ -191,7 +206,7 @@ function parseCase(raw,now){
   }else if(flags.length){
     reply="已收到你的申請，還有幾項資料需要確認："+flags.join("；")+"。請補齊後再回覆我，謝謝。";
   }else{
-    reply="已收到你的申請，資料大致齊全。我會依你提供的出生資料推論一生際遇；若後續需要校準出生時間，會再透過粉專與你確認。請保留申請編號，方便對照。";
+    reply="已收到你的申請，資料大致齊全，費用為 "+fee+"。我會依你提供的出生資料推論一生際遇；若後續需要校準出生時間，會再透過粉專與你確認。請保留申請編號，方便對照。";
   }
   return {fields:f,flags,row,reply,boundary,timeState};
 }
