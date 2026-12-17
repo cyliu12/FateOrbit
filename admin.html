@@ -143,9 +143,14 @@ function parseCase(raw,now){
       else{timeState="未填";flags.push("出生時間未填");}
     }
   }
-  if(hour!==null&&minute!==null&&hour>=0&&hour<=23&&minute>=0&&minute<=59){
+  if(hour!==null&&(hour<0||hour>23||(minute!==null&&(minute<0||minute>59)))){
+    flags.push("出生時間格式待確認："+timeRaw);
+  }else if(hour!==null&&minute!==null){
     boundary=boundaryHour(hour,minute);
     if(boundary!==null)flags.push("交時辰：出生時間在 "+boundary+" 時前後 15 分鐘內");
+  }else if(hour!==null&&minute===null&&hour%2===1){
+    boundary=hour;
+    flags.push("交時辰：約 "+hour+" 時（分鐘不詳），正落在交時辰附近，需以校準資料定時辰");
   }
   const calibration=f["校準資訊"];
   const needsCalibration=timeState==="不確定出生時間"||timeState==="約幾時（分鐘不詳）"||boundary!==null;
@@ -157,7 +162,7 @@ function parseCase(raw,now){
   if(/^是/.test(fo)){
     forOther="是";
     const cm=fo.match(/聯絡人\s*[:：]\s*(.+)$/);
-    contact=cm?cleanVal(cm[1]):"";
+    contact=cm?cleanVal(cm[1]).replace(/[）)]+$/,"").trim():"";
     if(!contact)flags.push("幫別人算但缺聯絡人姓名");
   }else if(/^否/.test(fo)){forOther="否";}
   else if(fo){forOther=fo;}
@@ -188,7 +193,7 @@ function parseCase(raw,now){
     "狀態":flags.length?"待追問":"待確認",
     "姓名":f["姓名"],"性別":f["性別"],"出生日期":f["出生日期"],
     "出生時間":timeRaw,"時間狀態":timeState,
-    "交時辰":boundary!==null?("是（"+boundary+" 時前後 15 分鐘）"):"否",
+    "交時辰":boundary!==null?(minute===null?("可能（約 "+boundary+" 時，分鐘不詳）"):("是（"+boundary+" 時前後 15 分鐘）")):"否",
     "校準資訊":calibration,"出生地":f["出生地"],"電話":f["電話"],"Email":f["Email"],
     "幫別人算":forOther,"聯絡人":contact,"備註":f["想問的問題或備註"],
     "費用":fee,"付款狀態":"未付款",
@@ -299,6 +304,6 @@ $("postBtn").addEventListener("click",async()=>{
 });
 loadCfg();
 </script>
-<p style="text-align:center;opacity:.55;font-size:12px">解析頁版本 2026-12-16e</p>
+<p style="text-align:center;opacity:.55;font-size:12px">解析頁版本 2026-12-17a</p>
 </body>
 </html>
