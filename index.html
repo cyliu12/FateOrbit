@@ -50,7 +50,7 @@ section{padding:64px 0}
 label{font-weight:700}
 .hint{font-size:.9rem;color:#5b647f;font-weight:400}
 input,select,textarea{width:100%;padding:12px 14px;border:1.5px solid #cbd2e6;border-radius:12px;font:inherit;background:#fff;color:#1d2440}
-input:disabled{background:#eef0f6;color:#8a91a8}
+input:disabled,select:disabled{background:#eef0f6;color:#8a91a8}
 textarea{min-height:110px;resize:vertical}
 .check{display:flex;gap:10px;align-items:flex-start;background:#f4f6ff;border:1px solid #dbe1f5;border-radius:12px;padding:12px 14px}
 .check input{width:auto;margin-top:6px;transform:scale(1.2)}
@@ -147,10 +147,10 @@ footer{padding:36px 0 52px;color:#aeb9dd;text-align:center}
 <input id="bd" type="number" inputmode="numeric" aria-label="出生日" placeholder="日" min="1" max="31">
 </div><span class="hint">年份填西元年，只填國曆，請確認是真實日期。</span></div>
 
-<div class="field full"><label>出生時間</label>
+<div class="field full"><label>出生時間（24 小時制）</label>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-<input id="hour" type="number" inputmode="numeric" aria-label="出生時（0–23）" placeholder="時" min="0" max="23">
-<input id="minute" type="number" inputmode="numeric" aria-label="出生分（0–59）" placeholder="分" min="0" max="59">
+<select id="hour" aria-label="出生時（0–23，24 小時制）"><option value="">時</option></select>
+<select id="minute" aria-label="出生分（0–59）"><option value="">分</option></select>
 </div>
 <div class="remind" id="boundaryRemind" role="status"></div>
 </div>
@@ -200,6 +200,8 @@ const $=id=>document.getElementById(id);
 const els={name:$("name"),gender:$("gender"),by:$("by"),bm:$("bm"),bd:$("bd"),hour:$("hour"),minute:$("minute"),
 unknownMinute:$("unknownMinute"),unknownTime:$("unknownTime"),calibration:$("calibration"),birthplace:$("birthplace"),
 phone:$("phone"),email:$("email"),forOther:$("forOther"),contactName:$("contactName"),notes:$("notes")};
+for(let i=0;i<24;i++){const o=document.createElement("option");o.value=i;o.textContent=String(i).padStart(2,"0")+" 時";els.hour.appendChild(o);}
+for(let i=0;i<60;i++){const o=document.createElement("option");o.value=i;o.textContent=String(i).padStart(2,"0")+" 分";els.minute.appendChild(o);}
 
 function isTaiwanPhone(raw){
 if(!raw.trim())return true;
@@ -285,11 +287,11 @@ let timeText="";
 if(els.unknownTime.checked){timeText="不確定出生時間（要收雙倍費用 NT$6,000）";}
 else{
 const h=els.hour.value===""?NaN:Number(els.hour.value);
-if(!Number.isInteger(h)||h<0||h>23)errs.push("請填出生時間的「時」（0–23），或勾選不確定出生時間。");
+if(!Number.isInteger(h)||h<0||h>23)errs.push("請選擇出生時間的「時」（0–23，24 小時制），或勾選不確定出生時間。");
 else if(els.unknownMinute.checked){timeText="約 "+h+" 時（分鐘不詳）";}
 else{
 const m=els.minute.value===""?NaN:Number(els.minute.value);
-if(!Number.isInteger(m)||m<0||m>59)errs.push("請填出生時間的「分」（0–59），或勾選知道大約幾點、但不知道幾分。");
+if(!Number.isInteger(m)||m<0||m>59)errs.push("請選擇出生時間的「分」（0–59），或勾選知道大約幾點、但不知道幾分。");
 else timeText=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
 }
 }
