@@ -273,13 +273,15 @@ const y=Number(els.by.value),mo=Number(els.bm.value),d=Number(els.bd.value);
 if(!name)errs.push("請填姓名（化名或暱稱皆可）。");
 if(!gender)errs.push("請選擇性別。");
 let dateOk=false;
-if(y&&mo&&d){
-const dt=new Date(Date.UTC(y,mo-1,d));
+if(els.by.value!==""&&els.bm.value!==""&&els.bd.value!==""){
+if(Number.isInteger(y)&&y>=1&&Number.isInteger(mo)&&Number.isInteger(d)){
+const dt=new Date(Date.UTC(2000,mo-1,d));
+dt.setUTCFullYear(y);
 dateOk=dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d;
+}
 if(dateOk){
-const today=taipeiDateStr();
-const ds=String(y).padStart(4,"0")+String(mo).padStart(2,"0")+String(d).padStart(2,"0");
-if(ds>today){dateOk=false;errs.push("出生日期不能是未來日期。");}
+const todayNum=Number(taipeiDateStr());
+if(y*10000+mo*100+d>todayNum){dateOk=false;errs.push("出生日期不能是未來日期。");}
 }else errs.push("出生日期（國曆）不是真實日期，請再確認。");
 }else errs.push("請填完整的出生日期（國曆）年、月、日。");
 
