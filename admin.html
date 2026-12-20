@@ -227,12 +227,33 @@ function parseCase(raw,now){
   }
   return {fields:f,flags,row,reply,boundary,timeState};
 }
+// Google Sheets re-interprets cell text that looks like a number or formula:
+// a phone typed as 0912345678 loses its leading 0, +886... becomes a number,
+// and free text starting with = + - @ can become a live formula. Prefixing
+// such values with a single quote forces Sheets to store them as plain text
+// (the quote itself is not displayed). Applied only at export boundaries
+// (TSV copy, CSV download, POST to Apps Script) so the case-card preview
+// still shows the guest's original text.
+function sheetSafe(v,header){
+  const s=String(v==null?"":v);
+  const t=s.trim();
+  if(!t)return s;
+  if(header==="電話")return "'"+s;
+  if(/^[=+\-@]/.test(t))return "'"+s;
+  if(/^0\d+$/.test(t))return "'"+s;
+  return s;
+}
+function exportRow(row){
+  const out={};
+  for(const h of HEADERS)out[h]=sheetSafe(row[h],h);
+  return out;
+}
 function tsvRow(row){
-  return HEADERS.map(h=>String(row[h]==null?"":row[h]).replace(/[\t\r\n]+/g," ").trim()).join("\t");
+  return HEADERS.map(h=>sheetSafe(String(row[h]==null?"":row[h]).replace(/[\t\r\n]+/g," ").trim(),h)).join("\t");
 }
 function csvText(row){
   const esc=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
-  return HEADERS.map(esc).join(",")+"\n"+HEADERS.map(h=>esc(row[h])).join(",")+"\n";
+  return HEADERS.map(esc).join(",")+"\n"+HEADERS.map(h=>esc(sheetSafe(row[h],h))).join(",")+"\n";
 }
 /* === PARSER END === */
 
@@ -307,7 +328,7 @@ $("postBtn").addEventListener("click",async()=>{
   try{
     // text/plain avoids a CORS preflight; Apps Script reads the JSON body.
     const res=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body:JSON.stringify({token:token,row:current.row,flags:current.flags})});
+      body:JSON.stringify({token:token,row:exportRow(current.row),flags:current.flags})});
     const data=await res.json();
     if(data.ok&&data.duplicate)setStatus("這筆申請編號已存在於 Sheet，沒有重複新增。");
     else if(data.ok)setStatus("已新增到你的 Google Sheet。");
@@ -318,6 +339,6 @@ $("postBtn").addEventListener("click",async()=>{
 });
 loadCfg();
 </script>
-<p style="text-align:center;opacity:.55;font-size:12px">解析頁版本 2026-12-18a</p>
+<p style="text-align:center;opacity:.55;font-size:12px">解析頁版本 2026-12-19a</p>
 </body>
 </html>
