@@ -238,7 +238,10 @@ function sheetSafe(v,header){
   const s=String(v==null?"":v);
   const t=s.trim();
   if(!t)return s;
-  if(header==="電話")return "'"+s;
+  // 出生日期/時間 too: Sheets reads 99/5/15 as 1999-05-15 (two-digit-year
+  // pivot, silently moving an ancestor chart by 1900 years) and 01:05 as a
+  // time value that can redisplay in another format. Keep both as text.
+  if(header==="電話"||header==="出生日期"||header==="出生時間")return "'"+s;
   if(/^[=+\-@]/.test(t))return "'"+s;
   if(/^0\d+$/.test(t))return "'"+s;
   return s;
@@ -258,12 +261,12 @@ function csvText(row){
 /* === PARSER END === */
 
 const $=id=>document.getElementById(id);
-let current=null;
+let current=null,parsedRaw=null;
 function setStatus(t){$("status").textContent=t;}
 function render(){
   const raw=$("raw").value;
   if(!raw.trim()){alert("請先把客人摘要貼到上方欄位，再按一鍵解析。");$("raw").focus();return;}
-  current=parseCase(raw);
+  current=parseCase(raw);parsedRaw=raw;
   if(!current.fields["申請編號"]&&!current.fields["姓名"]){
     alert("貼上的文字裡找不到申請編號和姓名，可能沒有貼到完整摘要。請確認上方欄位裡是客人摘要全文，再按一鍵解析。");
     $("raw").focus();return;
@@ -288,8 +291,17 @@ function render(){
   $("result").scrollIntoView({behavior:"smooth",block:"start"});
 }
 $("parseBtn").addEventListener("click",render);
+// Editing the pasted summary after parsing must not leave the old case
+// sendable: without this, fixing a digit in the raw text (or pasting the
+// next guest) and pressing send/copy writes the previous case.
+$("raw").addEventListener("input",()=>{
+  if(current&&$("raw").value!==parsedRaw){
+    current=null;parsedRaw=null;$("result").style.display="none";
+    setStatus("摘要內容已修改，舊案件卡已作廢。請按「一鍵解析」重新解析，再複製或送出。");
+  }
+});
 $("clearBtn").addEventListener("click",()=>{
-  $("raw").value="";current=null;$("result").style.display="none";setStatus("");
+  $("raw").value="";current=null;parsedRaw=null;$("result").style.display="none";setStatus("");
 });
 $("copyTsvBtn").addEventListener("click",async()=>{
   if(!current)return;
@@ -339,6 +351,6 @@ $("postBtn").addEventListener("click",async()=>{
 });
 loadCfg();
 </script>
-<p style="text-align:center;opacity:.55;font-size:12px">解析頁版本 2026-12-19a</p>
+<p style="text-align:center;opacity:.55;font-size:12px">解析頁版本 2026-12-20a</p>
 </body>
 </html>
