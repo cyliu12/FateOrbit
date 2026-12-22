@@ -162,9 +162,14 @@ function parseCase(raw,now){
   }else if(hour!==null&&minute!==null){
     boundary=boundaryHour(hour,minute);
     if(boundary!==null)flags.push("交時辰：出生時間在 "+boundary+" 時前後 15 分鐘內");
-  }else if(hour!==null&&minute===null&&hour%2===1){
-    boundary=hour;
-    flags.push("交時辰：約 "+hour+" 時（分鐘不詳），正落在交時辰附近，需以校準資料定時辰");
+  }else if(hour!==null&&minute===null){
+    // Minute unknown means the birth could be anywhere in [hour:00, hour:59].
+    // Odd hour: the first 15 minutes sit on that boundary. Even hour: the
+    // last 15 minutes sit before the next odd boundary (約 2 時 could be
+    // 2:45-2:59, within 15 minutes of 3 時; 約 0 時 likewise before 1 時).
+    // Either way it may be 交時辰, so the Sheet must not say "否".
+    boundary=hour%2===1?hour:(hour+1)%24;
+    flags.push("交時辰：約 "+hour+" 時（分鐘不詳），可能落在 "+boundary+" 時交界附近，需以校準資料定時辰");
   }
   const calibration=f["校準資訊"];
   const needsCalibration=timeState==="不確定出生時間"||timeState==="約幾時（分鐘不詳）"||boundary!==null;
@@ -182,8 +187,34 @@ function parseCase(raw,now){
   else if(fo){forOther=fo;}
   if(!f["電話"]&&!f["Email"])flags.push("電話與 Email 都缺：無法聯繫");
   if(!f["申請編號"])flags.push("申請編號缺失：無法去重，請確認是否貼到完整摘要");
+  else if(!/^FO-\d{8}-[A-Z0-9]{8}$/.test(f["申請編號"].trim()))
+    flags.push("申請編號格式待確認："+f["申請編號"]+"（可能被截斷，去重可能失效）");
   if(!f["姓名"])flags.push("姓名未填");
+  if(!f["性別"])flags.push("性別未填");
+  else if(!["男","女","不想揭示"].includes(f["性別"].trim()))
+    flags.push("性別格式待確認："+f["性別"]);
   if(!f["出生日期"])flags.push("出生日期未填");
+  else{
+    // Mirror the form's rules (real Gregorian date, not future, no lower
+    // year limit so ancestor charts still pass): a hand-edited or truncated
+    // summary must not slip a date like 1990/02/30 into the Sheet unflagged.
+    const dm=f["出生日期"].trim().match(/^(\d+)\/(\d{1,2})\/(\d{1,2})(?:（國曆）)?$/);
+    if(!dm)flags.push("出生日期格式待確認："+f["出生日期"]);
+    else{
+      const y=Number(dm[1]),mo=Number(dm[2]),d=Number(dm[3]);
+      const dt=new Date(Date.UTC(2000,mo-1,d));dt.setUTCFullYear(y);
+      const real=y>=1&&dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d;
+      if(!real)flags.push("出生日期不是真實日期："+f["出生日期"]);
+      else{
+        const tp=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now||new Date());
+        const pp={};tp.forEach(x=>pp[x.type]=x.value);
+        if(y*10000+mo*100+d>Number(pp.year+pp.month+pp.day))
+          flags.push("出生日期是未來日期："+f["出生日期"]);
+      }
+    }
+  }
+  if(f["Email"]&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f["Email"].trim()))
+    flags.push("Email 格式待確認："+f["Email"]);
   if(!f["出生地"])flags.push("出生地未填");
 
   const expectedFee=timeState==="不確定出生時間"?6000:3000;
@@ -207,12 +238,15 @@ function parseCase(raw,now){
     "狀態":flags.length?"待追問":"待確認",
     "姓名":f["姓名"],"性別":f["性別"],"出生日期":f["出生日期"],
     "出生時間":timeRaw,"時間狀態":timeState,
-    "交時辰":boundary!==null?(minute===null?("可能（約 "+boundary+" 時，分鐘不詳）"):("是（"+boundary+" 時前後 15 分鐘）")):"否",
+    "交時辰":boundary!==null?(minute===null?("可能（約 "+hour+" 時，分鐘不詳，可能近 "+boundary+" 時交界）"):("是（"+boundary+" 時前後 15 分鐘）")):"否",
     "校準資訊":calibration,"出生地":f["出生地"],"電話":f["電話"],"Email":f["Email"],
     "幫別人算":forOther,"聯絡人":contact,"備註":f["想問的問題或備註"],
     "費用":fee,"付款狀態":"未付款",
     "待追問":flags.join("；"),"原始摘要":String(raw||"").trim()
   };
+  // 交時辰 with calibration already supplied is the owner's 定時辰 work,
+  // not something to ask the guest to confirm again in the reply draft.
+  const actionable=flags.filter(x=>!(x.startsWith("交時辰")&&calibration));
   let reply;
   if(flags.some(x=>x.includes("雙倍費用"))){
     reply="已收到你的申請。因出生時間不確定，需要依校準資訊定出時間，相當於多看 11 份星盤，因此要收雙倍費用 NT$6,000。請先確認可接受，再補出國時間或人生大事發生時間，我才會正式排入。";
@@ -220,8 +254,8 @@ function parseCase(raw,now){
     reply="已收到你的申請。你的出生時間需要校準，請補出國時間：長期出國留一段、短期出國留三段（出發與返台年月即可），一年內出國兩次以上優先提供同一年內的。若沒有出國經驗，可改提供人生大事發生的年月。";
   }else if(flags.some(x=>x.includes("聯絡人"))){
     reply="已收到申請。因為你是幫別人算，請補上聯絡人姓名與可聯絡的電話或 Email；後續校準與回覆會先聯絡你，再由你轉達。";
-  }else if(flags.length){
-    reply="已收到你的申請，還有幾項資料需要確認："+flags.join("；")+"。請補齊後再回覆我，謝謝。";
+  }else if(actionable.length){
+    reply="已收到你的申請，還有幾項資料需要確認："+actionable.join("；")+"。請補齊後再回覆我，謝謝。";
   }else{
     reply="已收到你的申請，資料大致齊全，費用為 "+fee+"。我會依你提供的出生資料推論一生際遇；若後續需要校準出生時間，會再透過粉專與你確認。請保留申請編號，方便對照。";
   }
@@ -351,6 +385,6 @@ $("postBtn").addEventListener("click",async()=>{
 });
 loadCfg();
 </script>
-<p style="text-align:center;opacity:.55;font-size:12px">解析頁版本 2026-12-20a</p>
+<p style="text-align:center;opacity:.55;font-size:12px">解析頁版本 2026-12-21a</p>
 </body>
 </html>
