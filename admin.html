@@ -139,6 +139,34 @@ function boundaryHour(h,m){
   }
   return null;
 }
+// Mirror the form's phone check exactly (warn, never block): the form
+// shows a prominent warning for a non-Taiwan number but still submits, so
+// without this the parser silently files a mistyped sole contact number
+// (e.g. a mobile missing one digit, no Email) as 資料齊全.
+function isTaiwanPhone(raw){
+  let s=String(raw||"").replace(/[\s\-()]/g,"");
+  if(!s)return true;
+  if(s.startsWith("+886"))s="0"+s.slice(4);
+  else if(s.startsWith("886")&&s.length>=11)s="0"+s.slice(3);
+  return /^09\d{8}$/.test(s)||/^02\d{8}$/.test(s)||/^04\d{8}$/.test(s)||
+    /^049\d{7}$/.test(s)||/^0[3-8]\d{7}$/.test(s)||/^0(37|39|89)\d{6}$/.test(s);
+}
+// The form only checks the calibration field is non-empty, so a guest can
+// satisfy it with 無／不知道 and the parser would count calibration as
+// supplied. Only an exact placeholder counts as missing; substantive text
+// that merely contains 無 (無出國經驗，2020年結婚) still counts as supplied.
+function calibrationMissing(v){
+  const t=String(v||"").replace(/[\s，。、；：,.!?！？]/g,"");
+  return !t||["無","沒有","沒","不知道","不清楚","未出國","沒出國","沒有出國",
+    "無出國","未出國過","沒出國過","沒有出國經驗","無出國經驗"].includes(t);
+}
+// Calibration only works with a time attached: "有出國過，去過日本" passes
+// the form's non-empty check and the placeholder check above, yet gives the
+// owner nothing to calibrate against. Flag (never block) when no year/month
+// is visible; the Sheet keeps the guest's original text either way.
+function calibrationHasTime(v){
+  return /\d{3,4}\s*[/.\-]|\d{2,4}\s*年|\d{1,2}\s*月|民國\s*\d|西元\s*\d|(?:19|20)\d{4}/.test(String(v||""));
+}
 function parseCase(raw,now){
   const f=extractFields(raw);
   const flags=[];
@@ -172,9 +200,12 @@ function parseCase(raw,now){
     flags.push("交時辰：約 "+hour+" 時（分鐘不詳），可能落在 "+boundary+" 時交界附近，需以校準資料定時辰");
   }
   const calibration=f["校準資訊"];
+  const hasCalibration=!calibrationMissing(calibration)&&calibrationHasTime(calibration);
   const needsCalibration=timeState==="不確定出生時間"||timeState==="約幾時（分鐘不詳）"||boundary!==null;
-  if(needsCalibration&&!calibration){
-    flags.push("校準資訊不足／未填：請補出國時間，或人生大事發生時間");
+  if(needsCalibration&&!hasCalibration){
+    flags.push(calibrationMissing(calibration)
+      ?"校準資訊不足／未填：請補出國時間，或人生大事發生時間"
+      :"校準資訊看不到年月："+calibration+"，請補出國或人生大事的年月");
   }
   let forOther="",contact="";
   const fo=f["幫別人算的"];
@@ -186,6 +217,8 @@ function parseCase(raw,now){
   }else if(/^否/.test(fo)){forOther="否";}
   else if(fo){forOther=fo;}
   if(!f["電話"]&&!f["Email"])flags.push("電話與 Email 都缺：無法聯繫");
+  else if(f["電話"]&&!isTaiwanPhone(f["電話"]))
+    flags.push("電話看起來不是台灣市話或手機："+f["電話"]+"，請確認號碼（海外號碼可保留）");
   if(!f["申請編號"])flags.push("申請編號缺失：無法去重，請確認是否貼到完整摘要");
   else if(!/^FO-\d{8}-[A-Z0-9]{8}$/.test(f["申請編號"].trim()))
     flags.push("申請編號格式待確認："+f["申請編號"]+"（可能被截斷，去重可能失效）");
@@ -216,6 +249,8 @@ function parseCase(raw,now){
   if(f["Email"]&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f["Email"].trim()))
     flags.push("Email 格式待確認："+f["Email"]);
   if(!f["出生地"])flags.push("出生地未填");
+  else if(["無","沒有","不知道","不清楚","不詳","未知"].includes(f["出生地"].replace(/[\s，。、；：,.!?！？]/g,"")))
+    flags.push("出生地待確認："+f["出生地"]+"，請補出生縣市（海外出生請填國家與洲縣）");
 
   const expectedFee=timeState==="不確定出生時間"?6000:3000;
   const feeRaw=f["費用"];
@@ -246,12 +281,19 @@ function parseCase(raw,now){
   };
   // 交時辰 with calibration already supplied is the owner's 定時辰 work,
   // not something to ask the guest to confirm again in the reply draft.
-  const actionable=flags.filter(x=>!(x.startsWith("交時辰")&&calibration));
+  const actionable=flags.filter(x=>!(x.startsWith("交時辰")&&hasCalibration));
+  // Other items the guest still owes, beyond the fee/calibration headline,
+  // so the draft does not silently drop e.g. a mistyped phone number.
+  const otherActionable=actionable.filter(x=>!x.includes("雙倍費用")&&!x.includes("校準資訊")&&!x.startsWith("交時辰"));
+  const otherText=otherActionable.length?"另外還有幾項資料需要確認："+otherActionable.join("；")+"。":"";
   let reply;
   if(flags.some(x=>x.includes("雙倍費用"))){
-    reply="已收到你的申請。因出生時間不確定，需要依校準資訊定出時間，相當於多看 11 份星盤，因此要收雙倍費用 NT$6,000。請先確認可接受，再補出國時間或人生大事發生時間，我才會正式排入。";
+    // Do not ask again for calibration the guest already supplied with dates.
+    reply="已收到你的申請。因出生時間不確定，需要依校準資訊定出時間，相當於多看 11 份星盤，因此要收雙倍費用 NT$6,000。請先確認可接受"
+      +(hasCalibration?"，你提供的校準資訊已收到，我會依此定出時間。":"，再補出國時間或人生大事發生時間，我才會正式排入。")
+      +otherText;
   }else if(flags.some(x=>x.includes("校準資訊"))){
-    reply="已收到你的申請。你的出生時間需要校準，請補出國時間：長期出國留一段、短期出國留三段（出發與返台年月即可），一年內出國兩次以上優先提供同一年內的。若沒有出國經驗，可改提供人生大事發生的年月。";
+    reply="已收到你的申請。你的出生時間需要校準，請補出國時間：長期出國留一段、短期出國留三段（出發與返台年月即可），一年內出國兩次以上優先提供同一年內的。若沒有出國經驗，可改提供人生大事發生的年月。"+otherText;
   }else if(flags.some(x=>x.includes("聯絡人"))){
     reply="已收到申請。因為你是幫別人算，請補上聯絡人姓名與可聯絡的電話或 Email；後續校準與回覆會先聯絡你，再由你轉達。";
   }else if(actionable.length){
@@ -385,6 +427,6 @@ $("postBtn").addEventListener("click",async()=>{
 });
 loadCfg();
 </script>
-<p style="text-align:center;opacity:.55;font-size:12px">解析頁版本 2026-12-21a</p>
+<p style="text-align:center;opacity:.55;font-size:12px">解析頁版本 2026-12-22a</p>
 </body>
 </html>
