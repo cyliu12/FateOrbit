@@ -172,7 +172,13 @@ function parseCase(raw,now){
   const flags=[];
   const timeRaw=f["出生時間"];
   let timeState="知道幾分",boundary=null,hour=null,minute=null;
-  if(/不確定出生時間/.test(timeRaw)){
+  // The form uses 24-hour dropdowns, so 上午/下午/AM/PM only appears in a
+  // hand-edited summary. Parsing 下午2:30 as 2:30 would silently move the
+  // birth by 12 hours and misjudge 交時辰, so flag it and skip boundary math.
+  if(!/不確定出生時間/.test(timeRaw)&&/(上午|下午|凌晨|中午|晚上|\bAM\b|\bPM\b)/i.test(timeRaw)){
+    timeState="出生時間格式待確認";
+    flags.push("出生時間格式待確認："+timeRaw+"（表單為 24 小時制，請確認是幾點）");
+  }else if(/不確定出生時間/.test(timeRaw)){
     timeState="不確定出生時間";
     flags.push("不確定出生時間：要收雙倍費用 NT$6,000，請先確認客人可接受");
   }else{
@@ -215,10 +221,18 @@ function parseCase(raw,now){
     contact=cm?cleanVal(cm[1]).replace(/[）)]+$/,"").trim():"";
     if(!contact)flags.push("幫別人算但缺聯絡人姓名");
   }else if(/^否/.test(fo)){forOther="否";}
-  else if(fo){forOther=fo;}
+  else if(fo){forOther=fo;flags.push("幫別人算的欄位格式待確認："+fo);}
+  else flags.push("幫別人算的欄位缺失：請確認是否貼到完整摘要");
   if(!f["電話"]&&!f["Email"])flags.push("電話與 Email 都缺：無法聯繫");
   else if(f["電話"]&&!isTaiwanPhone(f["電話"]))
     flags.push("電話看起來不是台灣市話或手機："+f["電話"]+"，請確認號碼（海外號碼可保留）");
+  // Pasting a whole Facebook thread can carry two guests' summaries; the
+  // backward label chain then silently keeps only the last one. The same
+  // ID repeated (guest resent) is fine, distinct IDs must be flagged.
+  const allIds=[...String(raw||"").matchAll(/申請編號\s*[:：]\s*(FO-[A-Za-z0-9-]+)/g)].map(m=>m[1]);
+  const distinctIds=[...new Set(allIds)];
+  if(distinctIds.length>1)
+    flags.push("貼上內容含 "+distinctIds.length+" 組不同申請編號（"+distinctIds.join("、")+"），可能貼到兩位客人，目前只解析最後一組，請分開逐筆解析");
   if(!f["申請編號"])flags.push("申請編號缺失：無法去重，請確認是否貼到完整摘要");
   else if(!/^FO-\d{8}-[A-Z0-9]{8}$/.test(f["申請編號"].trim()))
     flags.push("申請編號格式待確認："+f["申請編號"]+"（可能被截斷，去重可能失效）");
@@ -295,7 +309,9 @@ function parseCase(raw,now){
   }else if(flags.some(x=>x.includes("校準資訊"))){
     reply="已收到你的申請。你的出生時間需要校準，請補出國時間：長期出國留一段、短期出國留三段（出發與返台年月即可），一年內出國兩次以上優先提供同一年內的。若沒有出國經驗，可改提供人生大事發生的年月。"+otherText;
   }else if(flags.some(x=>x.includes("聯絡人"))){
-    reply="已收到申請。因為你是幫別人算，請補上聯絡人姓名與可聯絡的電話或 Email；後續校準與回覆會先聯絡你，再由你轉達。";
+    const contactOther=otherActionable.filter(x=>!x.includes("聯絡人"));
+    reply="已收到申請。因為你是幫別人算，請補上聯絡人姓名與可聯絡的電話或 Email；後續校準與回覆會先聯絡你，再由你轉達。"
+      +(contactOther.length?"另外還有幾項資料需要確認："+contactOther.join("；")+"。":"");
   }else if(actionable.length){
     reply="已收到你的申請，還有幾項資料需要確認："+actionable.join("；")+"。請補齊後再回覆我，謝謝。";
   }else{
@@ -427,6 +443,6 @@ $("postBtn").addEventListener("click",async()=>{
 });
 loadCfg();
 </script>
-<p style="text-align:center;opacity:.55;font-size:12px">解析頁版本 2026-12-22a</p>
+<p style="text-align:center;opacity:.55;font-size:12px">解析頁版本 2026-12-23a</p>
 </body>
 </html>
