@@ -162,10 +162,24 @@ function calibrationMissing(v){
 }
 // Calibration only works with a time attached: "有出國過，去過日本" passes
 // the form's non-empty check and the placeholder check above, yet gives the
-// owner nothing to calibrate against. Flag (never block) when no year/month
-// is visible; the Sheet keeps the guest's original text either way.
+// owner nothing to calibrate against. Flag (never block) when no year is
+// visible; the Sheet keeps the guest's original text either way. A bare
+// year counts ("2020結婚、2022搬家" is usable and must not be asked for
+// again), as does a Chinese-numeral year; a month with no year ("5月去
+// 日本") or a duration ("結婚15年") does not, because neither pins the
+// event to a year the owner can calibrate against.
 function calibrationHasTime(v){
-  return /\d{3,4}\s*[/.\-]|\d{2,4}\s*年|\d{1,2}\s*月|民國\s*\d|西元\s*\d|(?:19|20)\d{4}/.test(String(v||""));
+  return /(?:19|20)\d{2}|\d{3,4}\s*[/.\-]|\d{3,4}\s*年|民國\s*[\d零一二三四五六七八九十百]+|西元\s*\d|[零一二三四五六七八九]{4}\s*年/.test(String(v||""));
+}
+// Placeholder wording in a field the owner actually needs (name, contact
+// person, phone, Email) is not data: 姓名：無 or 電話：無 passes the form's
+// non-empty check, and 電話：無 with no Email would otherwise be filed as
+// a non-Taiwan number instead of "no way to contact". Judge the whole
+// field only, so a real value merely containing 無 is never flagged.
+function isPlaceholder(v){
+  const t=String(v||"").replace(/[\s，。、；：,.!?！？]/g,"").toLowerCase();
+  return ["無","沒有","沒","不知道","不清楚","不詳","未知","未填",
+    "無電話","沒有電話","沒電話","無email","沒有email","沒email"].includes(t);
 }
 function parseCase(raw,now){
   const f=extractFields(raw);
@@ -182,8 +196,15 @@ function parseCase(raw,now){
     timeState="不確定出生時間";
     flags.push("不確定出生時間：要收雙倍費用 NT$6,000，請先確認客人可接受");
   }else{
-    let m=timeRaw.match(/約\s*(\d{1,2})\s*時/);
+    // 約14:30 / 14:30左右 is approximate, not exact: reading it as a precise
+    // 14:30 silently drops the uncertainty and can misjudge 交時辰, so treat
+    // it like 約幾時 (possible boundary, calibration needed).
+    let m=timeRaw.match(/(?:約|大概)\s*(\d{1,2})\s*[:：]\s*\d{1,2}/)
+      ||timeRaw.match(/(\d{1,2})\s*[:：]\s*\d{1,2}\s*(?:左右|上下)/)
+      ||timeRaw.match(/(?:約|大概)\s*(\d{1,2})\s*[時點]/)
+      ||timeRaw.match(/(\d{1,2})\s*[時點]\s*(?:左右|上下)/);
     if(m){hour=Number(m[1]);timeState="約幾時（分鐘不詳）";}
+    else if((m=timeRaw.match(/約\s*(\d{1,2})\s*時/))){hour=Number(m[1]);timeState="約幾時（分鐘不詳）";}
     else{
       m=timeRaw.match(/(\d{1,2})\s*[:：]\s*(\d{1,2})/);
       if(m){hour=Number(m[1]);minute=Number(m[2]);timeState="知道幾分";}
@@ -203,7 +224,7 @@ function parseCase(raw,now){
     // 2:45-2:59, within 15 minutes of 3 時; 約 0 時 likewise before 1 時).
     // Either way it may be 交時辰, so the Sheet must not say "否".
     boundary=hour%2===1?hour:(hour+1)%24;
-    flags.push("交時辰：約 "+hour+" 時（分鐘不詳），可能落在 "+boundary+" 時交界附近，需以校準資料定時辰");
+    flags.push("交時辰：出生時間「"+timeRaw+"」為約略時間，可能落在 "+boundary+" 時交界附近，需以校準資料定時辰");
   }
   const calibration=f["校準資訊"];
   const hasCalibration=!calibrationMissing(calibration)&&calibrationHasTime(calibration);
@@ -219,13 +240,19 @@ function parseCase(raw,now){
     forOther="是";
     const cm=fo.match(/聯絡人\s*[:：]\s*(.+)$/);
     contact=cm?cleanVal(cm[1]).replace(/[）)]+$/,"").trim():"";
-    if(!contact)flags.push("幫別人算但缺聯絡人姓名");
+    if(!contact||isPlaceholder(contact))flags.push("幫別人算但缺聯絡人姓名");
   }else if(/^否/.test(fo)){forOther="否";}
   else if(fo){forOther=fo;flags.push("幫別人算的欄位格式待確認："+fo);}
   else flags.push("幫別人算的欄位缺失：請確認是否貼到完整摘要");
-  if(!f["電話"]&&!f["Email"])flags.push("電話與 Email 都缺：無法聯繫");
-  else if(f["電話"]&&!isTaiwanPhone(f["電話"]))
-    flags.push("電話看起來不是台灣市話或手機："+f["電話"]+"，請確認號碼（海外號碼可保留）");
+  // 電話：無 / Email：無 is missing, not a malformed overseas number: with
+  // no other channel it must read as 無法聯繫, and beside a real channel it
+  // must not raise a misleading format flag. The row leaves it blank; the
+  // guest's original wording stays in 原始摘要.
+  const phoneVal=isPlaceholder(f["電話"])?"":f["電話"];
+  const emailVal=isPlaceholder(f["Email"])?"":f["Email"];
+  if(!phoneVal&&!emailVal)flags.push("電話與 Email 都缺：無法聯繫");
+  else if(phoneVal&&!isTaiwanPhone(phoneVal))
+    flags.push("電話看起來不是台灣市話或手機："+phoneVal+"，請確認號碼（海外號碼可保留）");
   // Pasting a whole Facebook thread can carry two guests' summaries; the
   // backward label chain then silently keeps only the last one. The same
   // ID repeated (guest resent) is fine, distinct IDs must be flagged.
@@ -233,10 +260,30 @@ function parseCase(raw,now){
   const distinctIds=[...new Set(allIds)];
   if(distinctIds.length>1)
     flags.push("貼上內容含 "+distinctIds.length+" 組不同申請編號（"+distinctIds.join("、")+"），可能貼到兩位客人，目前只解析最後一組，請分開逐筆解析");
+  else if(allIds.length>1){
+    // The same ID pasted twice with different values (guest copied their
+    // summary, corrected the phone, resent) is a conflict, not a resend:
+    // the backward chain silently keeps the last copy, so flag which fields
+    // disagree. Identical resends stay unflagged; whitespace collapse keeps
+    // a one-line copy equal to its multiline original, and the fee compares
+    // by amount so chatter after the first copy's fee line is not a conflict.
+    const starts=[...String(raw||"").matchAll(/申請編號\s*[:：]\s*FO-[A-Za-z0-9-]+/g)].map(m=>m.index);
+    const norm=(label,v)=>{
+      let t=String(v||"").replace(/\s+/g," ").trim();
+      if(label==="費用"){const fm=t.replace(/,/g,"").match(/(\d{3,})/);if(fm)t=fm[1];}
+      return t;
+    };
+    const segments=starts.map((s,i)=>extractFields(String(raw||"").slice(s,i+1<starts.length?starts[i+1]:undefined)));
+    const differing=LABELS.filter(label=>label!=="申請編號"
+      &&segments.some(seg=>norm(label,seg[label])!==norm(label,segments[0][label])));
+    if(differing.length)
+      flags.push("同一申請編號 "+distinctIds[0]+" 出現 "+allIds.length+" 次但內容不一致（不同欄位："+differing.join("、")+"），目前只解析最後一組，請確認哪一組正確");
+  }
   if(!f["申請編號"])flags.push("申請編號缺失：無法去重，請確認是否貼到完整摘要");
   else if(!/^FO-\d{8}-[A-Z0-9]{8}$/.test(f["申請編號"].trim()))
     flags.push("申請編號格式待確認："+f["申請編號"]+"（可能被截斷，去重可能失效）");
   if(!f["姓名"])flags.push("姓名未填");
+  else if(isPlaceholder(f["姓名"]))flags.push("姓名待確認："+f["姓名"]+"，請補姓名（化名或暱稱皆可）");
   if(!f["性別"])flags.push("性別未填");
   else if(!["男","女","不想揭示"].includes(f["性別"].trim()))
     flags.push("性別格式待確認："+f["性別"]);
@@ -260,8 +307,8 @@ function parseCase(raw,now){
       }
     }
   }
-  if(f["Email"]&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f["Email"].trim()))
-    flags.push("Email 格式待確認："+f["Email"]);
+  if(emailVal&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal.trim()))
+    flags.push("Email 格式待確認："+emailVal);
   if(!f["出生地"])flags.push("出生地未填");
   else if(["無","沒有","不知道","不清楚","不詳","未知"].includes(f["出生地"].replace(/[\s，。、；：,.!?！？]/g,"")))
     flags.push("出生地待確認："+f["出生地"]+"，請補出生縣市（海外出生請填國家與洲縣）");
@@ -288,7 +335,7 @@ function parseCase(raw,now){
     "姓名":f["姓名"],"性別":f["性別"],"出生日期":f["出生日期"],
     "出生時間":timeRaw,"時間狀態":timeState,
     "交時辰":boundary!==null?(minute===null?("可能（約 "+hour+" 時，分鐘不詳，可能近 "+boundary+" 時交界）"):("是（"+boundary+" 時前後 15 分鐘）")):"否",
-    "校準資訊":calibration,"出生地":f["出生地"],"電話":f["電話"],"Email":f["Email"],
+    "校準資訊":calibration,"出生地":f["出生地"],"電話":phoneVal,"Email":emailVal,
     "幫別人算":forOther,"聯絡人":contact,"備註":f["想問的問題或備註"],
     "費用":fee,"付款狀態":"未付款",
     "待追問":flags.join("；"),"原始摘要":String(raw||"").trim()
@@ -443,6 +490,6 @@ $("postBtn").addEventListener("click",async()=>{
 });
 loadCfg();
 </script>
-<p style="text-align:center;opacity:.55;font-size:12px">解析頁版本 2026-12-23a</p>
+<p style="text-align:center;opacity:.55;font-size:12px">解析頁版本 2026-12-24a</p>
 </body>
 </html>
