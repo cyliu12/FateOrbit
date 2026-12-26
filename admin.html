@@ -111,7 +111,15 @@ function extractFields(raw){
   const uniq=[];
   let limit=Infinity;
   for(let i=LABELS.length-1;i>=0;i--){
-    const candidates=hits.filter(h=>h.label===LABELS[i]&&h.index<limit);
+    let candidates=hits.filter(h=>h.label===LABELS[i]&&h.index<limit);
+    // 費用 is the last field, so a note asking "費用：可以分期嗎？" hijacks
+    // it whenever the real fee line is missing (truncated summary): the
+    // note is cut there and the question lands in the fee column. The form
+    // always writes an amount (NT$3,000 / NT$6,000), so only a fee label
+    // whose value starts with an amount counts; anything else stays inside
+    // the note, and the missing fee is flagged instead.
+    if(LABELS[i]==="費用")
+      candidates=candidates.filter(h=>/^(?:NT\$|\$)?\s*\d/.test(text.slice(h.valueStart).trimStart()));
     if(candidates.length){
       const chosen=candidates[candidates.length-1];
       uniq.push(chosen);
@@ -178,8 +186,9 @@ function calibrationHasTime(v){
 // field only, so a real value merely containing 無 is never flagged.
 function isPlaceholder(v){
   const t=String(v||"").replace(/[\s，。、；：,.!?！？]/g,"").toLowerCase();
-  return ["無","沒有","沒","不知道","不清楚","不詳","未知","未填",
-    "無電話","沒有電話","沒電話","無email","沒有email","沒email"].includes(t);
+  return !t||["無","沒有","沒","不知道","不清楚","不詳","未知","未填",
+    "無電話","沒有電話","沒電話","無email","沒有email","沒email",
+    "n/a","na","null","-","--","待補","待確認","未提供"].includes(t);
 }
 function parseCase(raw,now){
   const f=extractFields(raw);
@@ -258,9 +267,10 @@ function parseCase(raw,now){
   // ID repeated (guest resent) is fine, distinct IDs must be flagged.
   const allIds=[...String(raw||"").matchAll(/申請編號\s*[:：]\s*(FO-[A-Za-z0-9-]+)/g)].map(m=>m[1]);
   const distinctIds=[...new Set(allIds)];
-  if(distinctIds.length>1)
+  let multiGuest=false,sameIdDiffering=[];
+  if(distinctIds.length>1){multiGuest=true;
     flags.push("貼上內容含 "+distinctIds.length+" 組不同申請編號（"+distinctIds.join("、")+"），可能貼到兩位客人，目前只解析最後一組，請分開逐筆解析");
-  else if(allIds.length>1){
+  }else if(allIds.length>1){
     // The same ID pasted twice with different values (guest copied their
     // summary, corrected the phone, resent) is a conflict, not a resend:
     // the backward chain silently keeps the last copy, so flag which fields
@@ -276,8 +286,8 @@ function parseCase(raw,now){
     const segments=starts.map((s,i)=>extractFields(String(raw||"").slice(s,i+1<starts.length?starts[i+1]:undefined)));
     const differing=LABELS.filter(label=>label!=="申請編號"
       &&segments.some(seg=>norm(label,seg[label])!==norm(label,segments[0][label])));
-    if(differing.length)
-      flags.push("同一申請編號 "+distinctIds[0]+" 出現 "+allIds.length+" 次但內容不一致（不同欄位："+differing.join("、")+"），目前只解析最後一組，請確認哪一組正確");
+    if(differing.length){sameIdDiffering=differing;
+      flags.push("同一申請編號 "+distinctIds[0]+" 出現 "+allIds.length+" 次但內容不一致（不同欄位："+differing.join("、")+"），目前只解析最後一組，請確認哪一組正確");}
   }
   if(!f["申請編號"])flags.push("申請編號缺失：無法去重，請確認是否貼到完整摘要");
   else if(!/^FO-\d{8}-[A-Z0-9]{8}$/.test(f["申請編號"].trim()))
@@ -310,7 +320,7 @@ function parseCase(raw,now){
   if(emailVal&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal.trim()))
     flags.push("Email 格式待確認："+emailVal);
   if(!f["出生地"])flags.push("出生地未填");
-  else if(["無","沒有","不知道","不清楚","不詳","未知"].includes(f["出生地"].replace(/[\s，。、；：,.!?！？]/g,"")))
+  else if(isPlaceholder(f["出生地"]))
     flags.push("出生地待確認："+f["出生地"]+"，請補出生縣市（海外出生請填國家與洲縣）");
 
   const expectedFee=timeState==="不確定出生時間"?6000:3000;
@@ -326,6 +336,12 @@ function parseCase(raw,now){
       fee=feeRaw;
       flags.push("費用格式待確認："+feeRaw);
     }
+  }else{
+    // 費用 is the summary's last line, so a missing fee usually means the
+    // paste was truncated. Defaulting silently to the expected amount made
+    // a truncated summary look 資料齊全; keep the expected amount in the row
+    // for reference, but flag it so the owner asks for the complete summary.
+    flags.push("費用欄缺失：摘要可能被截斷，請確認是否貼到完整摘要");
   }
   const received=now||new Date();
   const receivedText=new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(received);
@@ -340,9 +356,25 @@ function parseCase(raw,now){
     "費用":fee,"付款狀態":"未付款",
     "待追問":flags.join("；"),"原始摘要":String(raw||"").trim()
   };
+  // The reply draft is pasted back to the guest, so owner-only flags must
+  // never reach it verbatim: the two-guests flag lists the other guest's
+  // 申請編號 and tells the owner to split the paste, and 去重 is jargon the
+  // guest cannot act on. Reword what the guest can fix, drop the rest.
+  const guestFlags=flags.map(x=>{
+    if(x.startsWith("貼上內容含"))return null;
+    if(x.startsWith("同一申請編號"))
+      return "同一份申請出現兩次，"+sameIdDiffering.join("、")+"欄位不一致，請確認哪一組正確";
+    if(x.startsWith("申請編號缺失")||x.startsWith("申請編號格式待確認"))
+      return "申請編號不完整，請重新貼上完整摘要";
+    if(x.startsWith("費用欄缺失"))
+      return "摘要最後的費用欄不見了，請重新貼上完整摘要";
+    if(x.startsWith("幫別人算的欄位"))
+      return "請確認這份申請是幫自己算，還是幫別人算";
+    return x;
+  }).filter(Boolean);
   // 交時辰 with calibration already supplied is the owner's 定時辰 work,
   // not something to ask the guest to confirm again in the reply draft.
-  const actionable=flags.filter(x=>!(x.startsWith("交時辰")&&hasCalibration));
+  const actionable=guestFlags.filter(x=>!(x.startsWith("交時辰")&&hasCalibration));
   // Other items the guest still owes, beyond the fee/calibration headline,
   // so the draft does not silently drop e.g. a mistyped phone number.
   const otherActionable=actionable.filter(x=>!x.includes("雙倍費用")&&!x.includes("校準資訊")&&!x.startsWith("交時辰"));
@@ -364,6 +396,10 @@ function parseCase(raw,now){
   }else{
     reply="已收到你的申請，資料大致齊全，費用為 "+fee+"。我會依你提供的出生資料推論一生際遇；若後續需要校準出生時間，會再透過粉專與你確認。請保留申請編號，方便對照。";
   }
+  // With two guests in one paste, any guest-facing draft would go to the
+  // wrong person; replace it with an owner reminder that names no IDs.
+  if(multiGuest)
+    reply="（店主提醒：貼上內容含兩組不同申請編號，請分開逐筆解析後再回覆客人，勿直接送出這段。）";
   return {fields:f,flags,row,reply,boundary,timeState};
 }
 // Google Sheets re-interprets cell text that looks like a number or formula:
@@ -490,6 +526,6 @@ $("postBtn").addEventListener("click",async()=>{
 });
 loadCfg();
 </script>
-<p style="text-align:center;opacity:.55;font-size:12px">解析頁版本 2026-12-24a</p>
+<p style="text-align:center;opacity:.55;font-size:12px">解析頁版本 2026-12-25a</p>
 </body>
 </html>
